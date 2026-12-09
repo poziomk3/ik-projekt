@@ -1,0 +1,21 @@
+# Claude Code (local)
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE
+.idea/
+
+# Secrets
+.env
+*.key
+
+# Local data / models
+data/raw/
+models/
+*.wav
+*.mp3
