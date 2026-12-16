@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iskra – doradczyni smart home (makieta)</title>
+<style>
+  :root {
+    --red: #c0161c; --red-dark: #7d1015; --red-soft: #fbeaea;
+    --ink: #1f2328; --muted: #6b7280; --line: #e5e7eb; --bg: #f5f5f4; --card: #fff;
+    --ok: #16794a; --ok-soft: #e6f4ec; --warn: #a15c00; --warn-soft: #fff4e0;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- pasek górny ---------- */
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .logo-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--red); color: #fff; display: grid; place-items: center; font-size: 18px; }
+  .logo small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .status { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--bg); font-size: 13px; min-width: 120px; }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: #9ca3af; }
+  .status[data-s="listening"] .dot { background: var(--red); animation: pulse 1s infinite; }
+  .status[data-s="thinking"] .dot { background: #d97706; animation: pulse .6s infinite; }
+  .status[data-s="speaking"] .dot { background: var(--ok); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .3; transform: scale(.8); } }
+  .spacer { flex: 1; }
+  .hbtn { border: 1px solid var(--line); background: var(--card); padding: 7px 12px; border-radius: 9px; font-size: 13px; }
+  .hbtn:hover { background: var(--bg); }
+  .hbtn[aria-pressed="true"] { background: var(--red-soft); border-color: #f2b8ba; color: var(--red-dark); }
+
+  /* ---------- fazy dialogu ---------- */
+  .phases { display: flex; gap: 4px; padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .phase { flex: 1; min-width: 110px; text-align: center; font-size: 12px; padding: 6px 4px; border-radius: 8px; color: var(--muted); background: var(--bg); position: relative; }
+  .phase.done { color: var(--red-dark); background: var(--red-soft); }
+  .phase.active { color: #fff; background: var(--red); font-weight: 600; }
+
+  /* ---------- układ ---------- */
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; padding: 16px 20px; min-height: 0; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; }
+  .panel h2 { font-size: 14px; margin: 0; padding: 14px 16px 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+
+  /* ---------- rozmowa ---------- */
+  .chat { flex: 1; overflow-y: auto; padding: 8px 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 78%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; font-size: 15px; animation: in .25s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+  .msg.i { background: var(--bg); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.u { background: var(--red); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg .meta { font-size: 11px; opacity: .75; margin-bottom: 3px; }
+  .msg.u.lowconf { background: #fff; color: var(--ink); border: 2px dashed #d97706; }
+  .msg.u.lowconf .meta { color: var(--warn); opacity: 1; }
+  .src { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--red-dark); background: var(--red-soft); padding: 2px 8px; border-radius: 6px; }
+  .nlu { align-self: center; font-family: Consolas, ui-monospace, monospace; font-size: 11.5px; color: #4b5563; background: #f0f0ee; border: 1px dashed #cfcfcb; padding: 4px 10px; border-radius: 8px; max-width: 90%; }
+  body:not(.show-nlu) .nlu { display: none; }
+  .note { align-self: center; font-size: 12px; color: var(--muted); font-style: italic; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 10px; min-height: 8px; }
+  .chip { border: 1px solid #f2b8ba; color: var(--red-dark); background: #fff; padding: 6px 12px; border-radius: 999px; font-size: 13px; }
+  .chip:hover { background: var(--red-soft); }
+
+  /* ---------- wejście ---------- */
+  .input { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .mic { width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--red); color: #fff; font-size: 24px; flex: none; box-shadow: 0 4px 14px rgba(192, 22, 28, .35); transition: transform .1s; }
+  .mic:active { transform: scale(.95); }
+  .mic.rec { animation: ring 1s infinite; }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(192,22,28,.5); } 100% { box-shadow: 0 0 0 16px rgba(192,22,28,0); } }
+  .input input { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; }
+  .input input:focus { outline: 2px solid #f2b8ba; border-color: var(--red); }
+  .send { padding: 11px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+  .hint { font-size: 12px; color: var(--muted); padding: 0 16px 10px; }
+
+  /* ---------- prawa kolumna ---------- */
+  aside .panel { flex: none; }
+  body.no-anim * { animation: none !important; transition: none !important; }
+  aside { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
+  .slots { list-style: none; margin: 0; padding: 0 16px 14px; }
+  .slot { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f1f1f0; font-size: 14px; }
+  .slot:last-child { border-bottom: none; }
+  .slot .k { width: 112px; color: var(--muted); flex: none; }
+  .slot .v { flex: 1; font-weight: 600; }
+  .slot .v.empty { font-weight: 400; color: #b0b4ba; font-style: italic; }
+  .slot .v.def { font-weight: 400; color: var(--muted); }
+  .slot .badge { font-size: 10.5px; padding: 2px 6px; border-radius: 5px; flex: none; }
+  .b-req { background: var(--warn-soft); color: var(--warn); }
+  .b-ok { background: var(--ok-soft); color: var(--ok); }
+  .b-def { background: var(--bg); color: var(--muted); }
+  .slot .edit { border: none; background: none; color: var(--muted); font-size: 13px; padding: 2px 4px; }
+  .slot.flash { animation: flash 1.2s; }
+  @keyframes flash { 0% { background: #fde68a; } 100% { background: transparent; } }
+
+  .rec-empty { padding: 4px 16px 18px; color: var(--muted); font-size: 14px; }
+  .items { list-style: none; margin: 0; padding: 0 16px; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid #f1f1f0; font-size: 14px; animation: in .3s; }
+  .item .n { font-weight: 600; }
+  .item .p { text-align: right; font-variant-numeric: tabular-nums; }
+  .item .tags { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 5px; background: var(--bg); color: #4b5563; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.new { background: var(--red-soft); color: var(--red-dark); }
+  .sum { padding: 12px 16px 16px; font-size: 14px; }
+  .sum .row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .sum strong { font-size: 18px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+  .bar > div { height: 100%; background: var(--ok); transition: width .5s; }
+  .bar > div.over { background: var(--red); }
+  .rec-actions { display: flex; gap: 8px; padding: 0 16px 16px; }
+  .rec-actions button { flex: 1; font-size: 13px; padding: 8px; border-radius: 9px; border: 1px solid var(--line); background: #fff; }
+  .handoff { padding: 0 16px 16px; font-size: 13.5px; }
+  .handoff .hid { font-weight: 700; font-size: 15px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+  .handoff dl { margin: 0 0 10px; display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; }
+  .handoff dt { color: var(--muted); }
+  .handoff dd { margin: 0; font-weight: 600; }
+  .disclaimer { font-size: 11px; color: var(--muted); padding: 0 16px 12px; }
+
+  /* ---------- sterowanie makietą ---------- */
+  .demo { display: flex; align-items: center; gap: 10px; padding: 8px 20px; background: #2b2b2b; color: #ddd; font-size: 13px; flex-wrap: wrap; }
+  .demo select, .demo button { background: #3a3a3a; color: #fff; border: 1px solid #555; border-radius: 7px; padding: 5px 10px; font-size: 13px; }
+  .demo button.primary { background: var(--red); border-color: var(--red); }
+  .demo label { display: flex; align-items: center; gap: 6px; }
+  .demo .tag-mock { background: #f59e0b; color: #222; font-weight: 700; padding: 2px 8px; border-radius: 5px; font-size: 11px; }
+
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } aside { overflow: visible; } }
+</style>
+</head>
+<body class="show-nlu">
+
+<div class="demo" role="region" aria-label="Sterowanie makietą">
+  <span class="tag-mock">MAKIETA</span>
+  <label>Scenariusz
+    <select id="scenario"></select>
+  </label>
+  <button id="next" class="primary" title="Skrót: strzałka w prawo">Następny krok ▶</button>
+  <button id="auto">Odtwórz całość</button>
+  <label><input type="checkbox" id="nluToggle" checked> adnotacje NLU / stan</label>
+  <span id="progress" style="margin-left:auto;opacity:.7"></span>
+</div>
+
+<header>
+  <div class="logo"><div class="logo-mark" aria-hidden="true">⌂</div><div>Iskra<small>doradczyni smart home</small></div></div>
+  <div class="status" id="status" data-s="idle" aria-live="polite"><span class="dot"></span><span id="statusText">gotowa</span></div>
+  <div class="spacer"></div>
+  <button class="hbtn" id="voiceBtn" aria-pressed="true" title="Czytanie odpowiedzi głosem">🔊 Głos: wł.</button>
+  <button class="hbtn" id="resetBtn">↺ Zacznij od nowa</button>
+</header>
+
+<nav class="phases" id="phases" aria-label="Fazy rozmowy"></nav>
+
+<main>
+  <section class="panel" aria-label="Rozmowa">
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <div class="input">
+      <button class="mic" id="mic" aria-label="Mów (przytrzymaj spację)" title="Mów – kliknij lub naciśnij spację">🎤</button>
+      <input id="text" placeholder="…albo napisz wiadomość" autocomplete="off">
+      <button class="send" id="send">Wyślij</button>
+    </div>
+    <div class="hint" id="hint">Kliknij mikrofon lub naciśnij spację, aby powiedzieć kolejną kwestię scenariusza.</div>
+  </section>
+
+  <aside>
+    <section class="panel" aria-label="Twoje wymagania">
+      <h2 id="slotsTitle">Twoje wymagania</h2>
+      <ul class="slots" id="slots"></ul>
+    </section>
+    <section class="panel" aria-label="Rekomendacja">
+      <h2 id="recTitle">Rekomendacja</h2>
+      <div id="rec"></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+/* ======================= dane ======================= */
+const PHASES = ["Powitanie", "Zbieranie wymagań", "Podsumowanie", "Rekomendacja", "Dopracowanie", "Zakończenie"];
+
+const SLOT_DEFS = [
+  { k: "typ_lokalu", label: "Lokal", req: true },
+  { k: "metraz", label: "Metraż", req: true },
+  { k: "budzet", label: "Budżet", req: true },
+  { k: "priorytety", label: "Priorytety", req: true },
+  { k: "ekosystem", label: "Ekosystem", req: true },
+  { k: "posiadane", label: "Posiadane", req: false },
+  { k: "ograniczenia", label: "Ograniczenia", req: false },
+];
+
+const P = {
+  bramka:   { n: "Bramka Zigbee 3.0 z obsługą Matter", p: 299, tags: ["Zigbee", "Matter"] },
+  zarowka:  { n: "Żarówka Zigbee E27, barwa regulowana", p: 89, tags: ["Zigbee"] },
+  glowica:  { n: "Głowica termostatyczna Zigbee", p: 279, tags: ["Zigbee"] },
+  okno:     { n: "Czujnik otwarcia okna Zigbee", p: 69, tags: ["Zigbee"] },
+  zalanie:  { n: "Czujnik zalania Zigbee", p: 99, tags: ["Zigbee"] },
+  syrena:   { n: "Syrena alarmowa Zigbee", p: 249, tags: ["Zigbee"] },
+  drzwi:    { n: "Czujnik otwarcia drzwi Zigbee", p: 69, tags: ["Zigbee"] },
+};
+const item = (id, q, isNew) => ({ ...P[id], q, isNew });
+
+const REC1 = { eco: "Google Home", items: [item("bramka", 1), item("zarowka", 6), item("glowica", 3), item("okno", 2)] };
+const REC4 = { eco: "Google Home", items: [...REC1.items.map(i => ({ ...i, isNew: false })), item("zalanie", 1, true), item("drzwi", 2, true), item("syrena", 1, true)] };
+
+
+const COMPLAINT_SLOTS = [
+  { k: "kod", label: "Rekomendacja", req: true },
+  { k: "produkt", label: "Produkt", req: true },
+  { k: "objaw", label: "Objaw", req: true },
+  { k: "przyczyna", label: "Przyczyna", req: true },
+  { k: "nastroj", label: "Nastrój", req: false },
+  { k: "bramki", label: "Bramki", req: false },
+];
+const REC8 = { eco: "Google Home", items: [
+  item("bramka", 1), item("zarowka", 6), item("okno", 2),
+  { n: "Głowica termostatyczna – obecna (zostaje w aplikacji bramki)", p: 0, q: 3, tags: ["Zigbee", "bez Google Home"], isNew: "do zwrotu lub zostaje", noEco: true },
+  { n: "Głowica termostatyczna zgodna z Google Home", p: 379, q: 3, tags: ["Wi-Fi"], isNew: "zamiana" } ],
+  note: "Różnica względem pierwotnej listy: ok. +300 zł (po zwrocie obecnych głowic)." };
+const HANDOFF9 = { handoff: true, id: "S-1027", rows: [
+  ["Powód przekazania", "prośba o człowieka · zwrot pieniędzy · powtórna skarga"],
+  ["Rekomendacja", "ISK-4821 (mieszkanie 50 m², Google Home, 2 000 zł)"],
+  ["Problem", "czujniki otwarcia nie działają – 2. zgłoszenie"],
+  ["Poprzednia skarga", "12.12 – zalecono ponowne parowanie (bez efektu)"],
+  ["Nastrój", "wysoka frustracja"],
+  ["Kontakt", "forma do wyboru · odpowiedź w ciągu 24 h (dni robocze)"] ] };
+
+/* Kroki: who: i (Iskra) / u (użytkownik) / nlu (adnotacja) / note
+   slots: zmiany w ramce, phase: indeks fazy, rec: rekomendacja, chips: szybkie odpowiedzi */
+const SCENARIOS = [
+  { title: "1. Pierwszy zakup od zera", steps: [
+    { who: "i", phase: 0, text: "Cześć, jestem Iskra, doradczyni smart home. Pomogę Ci dobrać zgodne ze sobą urządzenia. Opowiedz, co chcesz zautomatyzować." },
+    { who: "u", text: "Chcę zacząć ze smart home w mieszkaniu, mam jakieś pięćdziesiąt metrów i do dwóch tysięcy złotych." },
+    { who: "nlu", text: "intencja: podaj_wymagania · typ_lokalu=mieszkanie · metraz=50 · budzet≤2000 → brakuje: priorytety, ekosystem", phase: 1,
+      slots: { typ_lokalu: "mieszkanie", metraz: "50 m²", budzet: "do 2 000 zł" } },
+    { who: "i", text: "Świetnie, mieszkanie pięćdziesiąt metrów i budżet do dwóch tysięcy złotych. Co jest dla Ciebie najważniejsze: oświetlenie, ogrzewanie czy bezpieczeństwo?",
+      chips: ["Oświetlenie", "Ogrzewanie", "Bezpieczeństwo", "Wszystko po trochu"] },
+    { who: "u", text: "Światło i żeby taniej grzać." },
+    { who: "nlu", text: "priorytety=[oświetlenie, ogrzewanie] (potwierdzenie niejawne)", slots: { priorytety: "oświetlenie, ogrzewanie" } },
+    { who: "i", text: "Dobrze, oświetlenie i ogrzewanie. Masz już jakiś system, na przykład Google Home albo Apple?",
+      chips: ["Google Home", "Apple Home", "Alexa", "Nie mam"] },
+    { who: "u", text: "Mam głośnik Google Nest Mini." },
+    { who: "nlu", text: "ekosystem=Google Home · posiadane=[Nest Mini] – nie jest hubem Zigbee/Thread → w rekomendacji potrzebna bramka", phase: 2,
+      slots: { ekosystem: "Google Home", posiadane: "Google Nest Mini" } },
+    { who: "i", text: "Podsumuję: mieszkanie pięćdziesiąt metrów, budżet do dwóch tysięcy złotych, Google Home, priorytet to światło i ogrzewanie. Zgadza się?",
+      chips: ["Tak", "Nie, popraw"] },
+    { who: "u", text: "Tak." },
+    { who: "nlu", text: "potwierdź → stan: Rekomendacja · filtr katalogu + sprawdzenie zgodności (kod, dane JSON)", phase: 3 },
+    { who: "i", rec: REC1, phase: 4, text: "Proponuję zestaw za około tysiąc osiemset złotych. Podstawą jest bramka Zigbee, do tego sześć żarówek i trzy głowice termostatyczne. Wszystko połączysz z Google Home. Pełną listę masz na ekranie. Chcesz coś zmienić?",
+      chips: ["Po co mi bramka?", "Taniej", "To wszystko"] },
+    { who: "u", text: "Po co mi ta bramka?" },
+    { who: "nlu", text: "intencja: wyjaśnij_pojęcie → RAG (dokumenty o standardach)" },
+    { who: "i", src: "Zigbee2MQTT – dokumentacja", text: "Żarówki i głowice Zigbee nie łączą się bezpośrednio z Wi-Fi. Bramka tłumaczy ich sygnał i udostępnia je w Google Home. Dzięki niej urządzenia zużywają mniej prądu, a głowice dłużej działają na bateriach. Według dokumentacji Zigbee2MQTT jedna bramka obsłuży całe mieszkanie." },
+    { who: "u", text: "Okej, to wszystko, dzięki." },
+    { who: "nlu", text: "intencja: zakończ → stan: Zakończenie", phase: 5 },
+    { who: "i", text: "Proszę bardzo. Listę zakupów możesz skopiować albo pobrać z ekranu. Powodzenia z pierwszym smart home!" },
+  ]},
+  { title: "2. Sprawdzenie zgodności", steps: [
+    { who: "i", phase: 0, text: "Cześć, jestem Iskra, doradczyni smart home. W czym mogę pomóc?" },
+    { who: "u", text: "Mam Apple HomePod mini. Czy czujnik ruchu Aqara P1 będzie z nim działał?" },
+    { who: "nlu", text: "intencja: sprawdź_zgodność · produkt=Aqara P1 (Zigbee) · cel=Apple Home · HomePod mini = hub Thread/Matter → brak wspólnego standardu", phase: 4,
+      slots: { ekosystem: "Apple Home", posiadane: "HomePod mini" } },
+    { who: "i", src: "Baza produktów – karta Aqara P1", text: "Nie bezpośrednio. Aqara P1 działa w standardzie Zigbee, a HomePod mini obsługuje Thread i Matter. Możesz dokupić hub Aqara, który przekaże czujnik do Apple Home, albo wybrać czujnik z Matter przez Thread. Pokazać obie opcje?",
+      chips: ["Pokaż", "Wybieram hub", "Wybieram Matter"] },
+    { who: "u", text: "Pokaż." },
+    { who: "i", rec: { eco: "Apple Home", compare: true, items: [
+        { n: "Opcja A: hub Aqara + czujnik P1", p: 379, q: 1, tags: ["Zigbee", "most do Apple Home"] },
+        { n: "Opcja B: czujnik ruchu z Matter przez Thread", p: 199, q: 1, tags: ["Thread", "Matter"] } ] },
+      text: "Opcja z hubem kosztuje więcej, ale opłaca się, jeśli planujesz kolejne czujniki Aqara. Pojedynczy czujnik z Matter jest prostszy i tańszy. Którą wybierasz?",
+      chips: ["Opcja A", "Opcja B"] },
+  ]},
+  { title: "3. Pytanie poboczne (inicjatywa mieszana)", steps: [
+    { who: "i", phase: 1, text: "Masz już jakiś system, na przykład Google Home albo Apple?", chips: ["Google Home", "Apple Home", "Nie mam"],
+      slots: { typ_lokalu: "mieszkanie", metraz: "40 m²", priorytety: "oświetlenie" } },
+    { who: "u", text: "Jeszcze nie. A właściwie czym się różni Zigbee od Matter?" },
+    { who: "nlu", text: "ekosystem=brak + intencja: wyjaśnij_pojęcie → wątek „budżet” odłożony na stos → RAG", slots: { ekosystem: "brak" } },
+    { who: "i", src: "Baza wiedzy – standardy: Zigbee, Matter", text: "Zigbee to sprawdzony standard radiowy, który wymaga bramki. Matter to nowszy wspólny język urządzeń różnych marek – działa przez Wi-Fi albo przez sieć Thread. Bez systemu Matter daje Ci najwięcej swobody wyboru później." },
+    { who: "nlu", text: "powrót do przerwanego wątku: brakujący slot budzet" },
+    { who: "i", text: "Wracając do Twojego zestawu: ile chcesz przeznaczyć na start?", chips: ["do 1000 zł", "do 2000 zł", "nie wiem"] },
+  ]},
+  { title: "4. Zmiana wymagań i budżet", steps: [
+    { who: "note", text: "Stan wyjściowy: rekomendacja za ok. 1 800 zł (scenariusz 1).", phase: 4,
+      slots: { typ_lokalu: "mieszkanie", metraz: "50 m²", budzet: "do 2 000 zł", priorytety: "oświetlenie, ogrzewanie", ekosystem: "Google Home", posiadane: "Google Nest Mini" }, rec: REC1 },
+    { who: "u", text: "Jednak mam trzy tysiące, i chciałbym też coś do bezpieczeństwa." },
+    { who: "nlu", text: "intencja: zmień_wymaganie · budzet 2000→3000 (liczba → potwierdzenie jawne) · priorytety += bezpieczeństwo",
+      slots: { budzet: "do 3 000 zł ?", priorytety: "oświetlenie, ogrzewanie, bezpieczeństwo" } },
+    { who: "i", text: "Rozumiem, budżet trzy tysiące złotych, dochodzi bezpieczeństwo. Dobrze zrozumiałam kwotę?", chips: ["Tak", "Nie"] },
+    { who: "u", text: "Tak." },
+    { who: "nlu", text: "potwierdź → przeliczenie rekomendacji z zachowaniem zgodności", slots: { budzet: "do 3 000 zł" } },
+    { who: "i", rec: REC4, text: "Do zestawu dodałam czujnik zalania, dwa czujniki otwarcia drzwi i syrenę. Razem wychodzi około dwóch tysięcy trzystu złotych. Zostaje Ci jeszcze około siedmiuset złotych. Chcesz kamerę wewnętrzną czy zostawić zapas?",
+      chips: ["Kamera", "Zostaw zapas"] },
+    { who: "u", text: "Zostaw zapas." },
+  ]},
+  { title: "5. Błąd rozpoznawania mowy", steps: [
+    { who: "i", phase: 1, text: "Ile chcesz przeznaczyć na start?", chips: ["do 1000 zł", "do 2000 zł", "nie wiem"],
+      slots: { typ_lokalu: "mieszkanie", priorytety: "oświetlenie" } },
+    { who: "u", lowconf: true, text: "pół tora tysiąca" },
+    { who: "nlu", text: "STT: niska pewność (avg_logprob poniżej progu) · slot liczbowy → potwierdzenie jawne", slots: { budzet: "1 500 zł ?" } },
+    { who: "i", text: "Usłyszałam «tysiąc pięćset złotych». Czy dobrze?", chips: ["Tak", "Nie"] },
+    { who: "u", text: "Nie, dwa i pół." },
+    { who: "nlu", text: "zaprzecz + korekta · „dwa i pół” bez jednostki → kontekst slotu budżet → 2500 zł", slots: { budzet: "2 500 zł ?" } },
+    { who: "i", text: "Dwa tysiące pięćset złotych, zgadza się?", chips: ["Tak", "Nie"] },
+    { who: "u", text: "Tak." },
+    { who: "nlu", text: "slot potwierdzony", slots: { budzet: "2 500 zł" } },
+    { who: "note", text: "Gdyby druga próba też się nie udała: „Mam kłopot ze zrozumieniem kwoty. Możesz ją wpisać w polu poniżej.” – pole tekstowe zostaje podświetlone." },
+  ]},
+  { title: "6. Poza wiedzą i poza domeną", steps: [
+    { who: "i", phase: 4, text: "W czym jeszcze mogę pomóc?" },
+    { who: "u", text: "Czy Shelly Wave Pro 3 obsługuje Z-Wave Long Range?" },
+    { who: "nlu", text: "intencja: wyjaśnij_pojęcie · RAG: brak dokumentu powyżej progu podobieństwa → F8 (nie zgadujemy)" },
+    { who: "i", text: "Nie mam pewnych informacji o tym modelu, więc nie chcę zgadywać. Mogę pokazać przekaźniki Shelly, które mam w bazie, albo wyjaśnić, czym jest Z-Wave. Co wybierasz?",
+      chips: ["Pokaż przekaźniki", "Co to Z-Wave?"] },
+    { who: "u", text: "A jaka będzie jutro pogoda?" },
+    { who: "nlu", text: "intencja: poza_zakresem" },
+    { who: "i", text: "Tu nie pomogę – zajmuję się tylko doborem sprzętu smart home. Wrócimy do przekaźników?", chips: ["Tak", "Nie"] },
+  ]},
+  { title: "7. Niejednoznaczna encja", steps: [
+    { who: "i", phase: 1, text: "Opowiedz, co chcesz zautomatyzować." },
+    { who: "u", text: "Mam już Hue, dodaj mi coś do sypialni." },
+    { who: "nlu", text: "posiadane=„Hue” – niejednoznaczne: Hue Bridge czy żarówki Bluetooth? · „coś” – brak kategorii · najpierw pytamy o to, co zmienia zgodność" },
+    { who: "i", text: "Masz mostek Hue Bridge czy same żarówki sterowane przez Bluetooth?", chips: ["Mostek Hue Bridge", "Same żarówki", "Nie wiem"] },
+    { who: "u", text: "Mostek." },
+    { who: "nlu", text: "posiadane=Hue Bridge (hub Zigbee) · ekosystem=Philips Hue", slots: { posiadane: "Hue Bridge", ekosystem: "Philips Hue" } },
+    { who: "i", text: "Świetnie, mostek obsługuje urządzenia Zigbee. Co chcesz mieć w sypialni: światło, czujnik ruchu czy sterowanie roletą?",
+      chips: ["Światło", "Czujnik ruchu", "Roleta"] },
+  ]},
+  { title: "8. Skarga: diagnoza i nowa rekomendacja", complaint: true,
+    phases: ["Powitanie", "Ocena skargi", "Diagnoza", "Rozwiązanie", "Zamknięcie skargi"], steps: [
+    { who: "i", phase: 0, text: "Cześć, tu Iskra. W czym mogę pomóc?" },
+    { who: "u", text: "Kupiłem zestaw, który mi poleciłaś, i głowice w ogóle nie działają z Google Home. Zmarnowałem pieniądze." },
+    { who: "nlu", phase: 1, text: "intencja: zgłoś_skargę · nastrój: zdenerwowany (umiarkowanie) · bramki natychmiastowego przekazania: brak → diagnoza · wczytano rekomendację ISK-4821",
+      slots: { kod: "ISK-4821 (12.12)", produkt: "głowice termostatyczne", nastroj: "zdenerwowany", bramki: "brak → diagnoza" }, rec: REC1 },
+    { who: "i", phase: 2, text: "Przykro mi, że zestaw nie działa tak, jak powinien. Sprawdzę, co poszło nie tak. Widzę Twoją listę: bramka Zigbee, sześć żarówek i trzy głowice. Czy głowice w ogóle nie pojawiają się w aplikacji bramki, czy są tam widoczne, tylko nie ma ich w Google Home?",
+      chips: ["Nie ma ich nigdzie", "Są w aplikacji bramki", "Połącz z konsultantem"] },
+    { who: "u", text: "W aplikacji bramki są, ale w Google Home ich nie ma." },
+    { who: "nlu", text: "objaw: widoczne w bramce, brak w Google Home → dane: mostek Matter bramki nie udostępnia głowic → przyczyna: błąd rekomendacji",
+      slots: { objaw: "widoczne w bramce, brak w Google Home", przyczyna: "błąd rekomendacji (ograniczenie mostka)" } },
+    { who: "i", phase: 3, src: "Baza produktów – karta bramki (ograniczenia mostka Matter)", text: "Już wiem, w czym problem, i to mój błąd. Ta bramka przekazuje do Google Home oświetlenie i czujniki, ale nie głowice. Nie miałam tego ograniczenia w bazie. Dobra wiadomość: głowice działają w aplikacji bramki, więc harmonogram ogrzewania ustawisz tam już dziś, bez dopłat. Jeśli chcesz sterować nimi głosem, pokażę głowice zgodne z Google Home. Którą opcję wybierasz?",
+      chips: ["Zostaję przy aplikacji bramki", "Pokaż zgodne głowice", "Połącz z konsultantem"] },
+    { who: "u", text: "Pokaż, ale nie chcę znowu dużo wydawać." },
+    { who: "nlu", text: "priorytet: najniższy koszt → wymiana tylko wadliwej pozycji, reszta zestawu bez zmian" },
+    { who: "i", rec: REC8, text: "Wymieniamy tylko głowice, reszta zestawu zostaje. Różnica to około trzystu złotych. Jeśli obecne głowice były kupione przez internet, zwykle można je zwrócić w ciągu czternastu dni. Szczegóły masz na ekranie. Czy takie rozwiązanie Ci odpowiada?",
+      chips: ["Tak", "Nie", "Połącz z konsultantem"] },
+    { who: "u", text: "Tak, może być." },
+    { who: "nlu", phase: 4, text: "potwierdź · skarga zamknięta · błąd danych zgłoszony do weryfikacji w bazie (F13)", slots: { nastroj: "uspokojony" } },
+    { who: "i", text: "Zaktualizowałam listę – zmienione pozycje są oznaczone. Zgłosiłam też ten błąd, żeby nie powtórzył się u innych. Gdyby nowe głowice sprawiały kłopot, powiedz – połączę Cię z konsultantem." },
+  ]},
+  { title: "9. Skarga: od razu do konsultanta", complaint: true,
+    phases: ["Powitanie", "Ocena skargi", "Przekazanie konsultantowi"], steps: [
+    { who: "i", phase: 0, text: "Cześć, tu Iskra. W czym mogę pomóc?" },
+    { who: "u", text: "To już drugi raz! Te czujniki znowu nie działają. Chcę zwrotu pieniędzy i rozmowy z człowiekiem." },
+    { who: "nlu", phase: 1, text: "intencje: zgłoś_skargę + poproś_o_konsultanta · bramki: prośba o człowieka ✓ · zwrot pieniędzy ✓ · powtórna skarga ✓ → przekazanie bez diagnozy",
+      slots: { kod: "ISK-4821 (12.12)", produkt: "czujniki otwarcia", objaw: "nie działają (2. zgłoszenie)", przyczyna: "nie diagnozujemy – przekazanie", nastroj: "wysoka frustracja", bramki: "3 z 6 spełnione" } },
+    { who: "i", phase: 2, rec: HANDOFF9, text: "Rozumiem i przepraszam, że znowu masz z tym kłopot. Przekazuję sprawę konsultantowi razem z podsumowaniem naszych rozmów, więc nie musisz niczego powtarzać. Zwrot pieniędzy załatwia sklep, w którym kupione były czujniki – konsultant pomoże Ci go przygotować." },
+    { who: "nlu", text: "handoff: pakiet dla konsultanta = ramka + rekomendacja + historia skarg + nastrój + powód (F12)" },
+    { who: "i", text: "Zgłoszenie ma numer S-1027. Konsultant odpowiada w dni robocze w ciągu 24 godzin. Wolisz kontakt mailowy czy telefoniczny?", chips: ["Mailowy", "Telefoniczny"] },
+    { who: "u", text: "Mailowy." },
+    { who: "i", text: "Dobrze, konsultant odpisze mailem. Podsumowanie sprawy masz na ekranie." },
+  ]},
+];
+
+/* ======================= stan ======================= */
+let sc = 0, pos = 0, slots = {}, phase = 0, voice = true, autoTimer = null, busy = false;
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("pl-PL") + " zł";
+
+function setStatus(s) {
+  const t = { idle: "gotowa", listening: "słucham…", thinking: "myślę…", speaking: "mówię…" };
+  $("status").dataset.s = s; $("statusText").textContent = t[s];
+}
+
+function renderPhases() {
+  $("phases").innerHTML = (SCENARIOS[sc].phases || PHASES).map((p, i) =>
+    `<div class="phase ${i < phase ? "done" : ""} ${i === phase ? "active" : ""}">${p}</div>`).join("");
+}
+
+const slotDefs = () => SCENARIOS[sc].complaint ? COMPLAINT_SLOTS : SLOT_DEFS;
+function renderSlots(changed = []) {
+  $("slotsTitle").textContent = SCENARIOS[sc].complaint ? "Zgłoszenie" : "Twoje wymagania";
+  $("slots").innerHTML = slotDefs().map(d => {
+    const v = slots[d.k];
+    const pending = v && v.endsWith("?");
+    const val = v ? `<span class="v">${pending ? v.slice(0, -1) : v}</span>` :
+      `<span class="v empty">${d.req ? "brak – zapytam" : "opcjonalne"}</span>`;
+    const badge = v ? (pending ? `<span class="badge b-req">do potwierdzenia</span>` : `<span class="badge b-ok">✓</span>`)
+                    : (d.req ? `<span class="badge b-req">wymagane</span>` : `<span class="badge b-def">–</span>`);
+    return `<li class="slot ${changed.includes(d.k) ? "flash" : ""}"><span class="k">${d.label}</span>${val}${badge}<button class="edit" title="Popraw ręcznie" data-k="${d.k}">✎</button></li>`;
+  }).join("");
+}
+
+function renderRec(rec) {
+  $("recTitle").textContent = rec && rec.handoff ? "Przekazanie do konsultanta" : "Rekomendacja";
+  if (rec && rec.handoff) {
+    $("rec").innerHTML = `<div class="handoff"><div class="hid">Zgłoszenie ${rec.id} <span class="tag new">przekazane</span></div>
+      <dl>${rec.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+      <div class="disclaimer" style="padding:0">Konsultant dostaje ten pakiet – użytkownik nie musi powtarzać historii.</div></div>`;
+    return;
+  }
+  if (!rec) { $("rec").innerHTML = `<div class="rec-empty">Rekomendacja pojawi się, gdy poznam budżet, priorytety i ekosystem.</div>`; return; }
+  const total = rec.items.reduce((s, i) => s + i.p * i.q, 0);
+  const budget = parseInt((slots.budzet || "").replace(/\D/g, "")) || 0;
+  const pct = budget ? Math.min(100, total / budget * 100) : 0;
+  $("rec").innerHTML = `
+    <ul class="items">${rec.items.map(i => `
+      <li class="item"><span class="n">${i.q > 1 ? i.q + "× " : ""}${i.n}</span><span class="p">${fmt(i.p * i.q)}</span>
+        <span class="tags">${i.tags.map(t => `<span class="tag">${t}</span>`).join("")}
+          ${i.noEco ? "" : `<span class="tag ok">✓ ${rec.eco}</span>`}${i.isNew ? `<span class="tag new">${i.isNew === true ? "nowe" : i.isNew}</span>` : ""}</span></li>`).join("")}
+    </ul>
+    ${rec.compare ? "" : `<div class="sum">
+      <div class="row"><span>Razem</span><strong>${fmt(total)}</strong></div>
+      ${budget ? `<div class="bar"><div class="${total > budget ? "over" : ""}" style="width:${pct}%"></div></div>
+      <div class="row" style="margin-top:6px;color:var(--muted);font-size:12px"><span>budżet ${fmt(budget)}</span><span>zostaje ${fmt(Math.max(0, budget - total))}</span></div>` : ""}
+    </div>
+    <div class="rec-actions"><button>📋 Kopiuj listę</button><button>⤓ Pobierz PDF</button></div>`}
+    ${rec.note ? `<div class="disclaimer" style="color:var(--red-dark)">${rec.note}</div>` : ""}
+    ${SCENARIOS[sc].complaint ? `<div class="rec-actions"><button>👤 Połącz z konsultantem</button></div>` : ""}
+    <div class="disclaimer">Ceny przykładowe (makieta). Zgodność sprawdzana w danych strukturalnych, nie przez LLM.</div>`;
+}
+
+function addMsg(step) {
+  const chat = $("chat");
+  const el = document.createElement("div");
+  if (step.who === "nlu") { el.className = "nlu"; el.textContent = "⚙ " + step.text; }
+  else if (step.who === "note") { el.className = "note"; el.textContent = step.text; }
+  else {
+    el.className = "msg " + step.who + (step.lowconf ? " lowconf" : "");
+    const meta = step.who === "u"
+      ? (step.typed ? "⌨ tekst" : step.lowconf ? "🎤 głos · niska pewność rozpoznania" : "🎤 głos · transkrypcja")
+      : "Iskra";
+    el.innerHTML = `<div class="meta">${meta}</div>${step.text}${step.src ? `<br><span class="src">📄 źródło: ${step.src}</span>` : ""}`;
+  }
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text) {
+  return new Promise(res => {
+    if (fast) return res();
+    if (!voice || !("speechSynthesis" in window)) return setTimeout(res, 300 + text.length * 8);
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "pl-PL";
+    const pl = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("pl"));
+    if (pl) u.voice = pl;
+    u.onend = res; u.onerror = res;
+    speechSynthesis.speak(u);
+  });
+}
+
+function setChips(list) {
+  $("chips").innerHTML = (list || []).map(c => `<button class="chip">${c}</button>`).join("");
+}
+
+function updateHint() {
+  const steps = SCENARIOS[sc].steps;
+  $("progress").textContent = `krok ${Math.min(pos, steps.length)} / ${steps.length}`;
+  const nxt = steps[pos];
+  $("hint").textContent = !nxt ? "Koniec scenariusza – wybierz inny u góry lub „Zacznij od nowa”."
+    : nxt.who === "u" ? `Kliknij mikrofon (lub spację), aby powiedzieć: „${nxt.text}”`
+    : "Naciśnij „Następny krok ▶”, aby kontynuować.";
+}
+
+let fast = false; // przewijanie (parametry URL) – bez opóźnień i bez głosu
+const wait = ms => fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
+
+async function step(typed) {
+  if (busy) return;
+  const steps = SCENARIOS[sc].steps;
+  if (pos >= steps.length) return;
+  busy = true;
+  const s = { ...steps[pos++] };
+  if (s.who === "u") {
+    if (window.speechSynthesis) speechSynthesis.cancel(); // barge-in
+    setChips([]);
+    if (typed) s.typed = true;
+    else { setStatus("listening"); $("mic").classList.add("rec"); await wait(1100); $("mic").classList.remove("rec"); }
+    setStatus("thinking");
+    addMsg(s);
+    await wait(500);
+  } else {
+    if (s.who === "i") { setStatus("thinking"); await wait(400); }
+  }
+  if (s.phase !== undefined) { phase = s.phase; renderPhases(); }
+  if (s.slots) { Object.assign(slots, s.slots); renderSlots(Object.keys(s.slots)); }
+  if (s.rec) renderRec(s.rec);
+  if (s.who !== "u") addMsg(s);
+  if (s.who === "i") {
+    setChips(s.chips);
+    setStatus("speaking");
+    await speak(s.text);
+  }
+  setStatus("idle");
+  busy = false;
+  updateHint();
+  // kroki niebędące wypowiedzią użytkownika lecą dalej same, aż do kolejnej kwestii użytkownika
+  const nxt = steps[pos];
+  if (nxt && nxt.who !== "u" && (s.who === "u" || s.who === "nlu" || s.who === "note")) return step();
+}
+
+function load(i) {
+  clearInterval(autoTimer); autoTimer = null; $("auto").textContent = "Odtwórz całość";
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  busy = false;
+  sc = i; pos = 0; slots = {}; phase = 0;
+  $("chat").innerHTML = ""; setChips([]);
+  renderPhases(); renderSlots(); renderRec(null); setStatus("idle"); updateHint();
+  return step();
+}
+
+/* ======================= zdarzenia ======================= */
+$("scenario").innerHTML = SCENARIOS.map((s, i) => `<option value="${i}">${s.title}</option>`).join("");
+$("scenario").onchange = e => load(+e.target.value);
+$("next").onclick = () => step();
+$("mic").onclick = () => { const n = SCENARIOS[sc].steps[pos]; if (n && n.who === "u") step(); };
+$("resetBtn").onclick = () => load(sc);
+$("nluToggle").onchange = e => document.body.classList.toggle("show-nlu", e.target.checked);
+$("voiceBtn").onclick = e => {
+  voice = !voice; e.currentTarget.setAttribute("aria-pressed", voice);
+  e.currentTarget.textContent = voice ? "🔊 Głos: wł." : "🔇 Głos: wył.";
+  if (!voice && "speechSynthesis" in window) speechSynthesis.cancel();
+};
+$("auto").onclick = () => {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; $("auto").textContent = "Odtwórz całość"; return; }
+  $("auto").textContent = "■ Zatrzymaj";
+  autoTimer = setInterval(() => {
+    if (pos >= SCENARIOS[sc].steps.length) { clearInterval(autoTimer); autoTimer = null; $("auto").textContent = "Odtwórz całość"; return; }
+    step();
+  }, 900);
+};
+$("chips").onclick = e => {
+  if (!e.target.classList.contains("chip")) return;
+  const n = SCENARIOS[sc].steps[pos];
+  if (n && n.who === "u") step(true);
+};
+function sendText() {
+  const v = $("text").value.trim(); $("text").value = "";
+  const n = SCENARIOS[sc].steps[pos];
+  if (!v) { if (n && n.who === "u") step(true); return; }
+  addMsg({ who: "u", text: v, typed: true });
+  addMsg({ who: "note", text: "(makieta: dowolny tekst nie jest jeszcze rozumiany – kontynuuj scenariusz mikrofonem lub przyciskiem „Następny krok”)" });
+}
+$("send").onclick = sendText;
+$("text").addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
+$("slots").onclick = e => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+  const def = slotDefs().find(d => d.k === k);
+  const v = prompt(`Popraw: ${def.label}`, (slots[k] || "").replace(/\s*\?$/, ""));
+  if (v !== null) { slots[k] = v; renderSlots([k]);
+    addMsg({ who: "nlu", text: `ręczna korekta slotu ${k}=${v} → przeliczenie rekomendacji (F9)` }); }
+};
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.code === "Space") { e.preventDefault(); $("mic").click(); }
+  if (e.key === "ArrowRight") step();
+});
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+
+// ?scenariusz=1&krok=13 – otwiera scenariusz przewinięty do danego kroku (np. do zrzutów ekranu)
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const i = Math.max(0, Math.min(SCENARIOS.length - 1, (+q.get("scenariusz") || 1) - 1));
+  const k = +q.get("krok") || 0;
+  if (q.has("bez-nlu")) { $("nluToggle").checked = false; document.body.classList.remove("show-nlu"); }
+  $("scenario").value = i;
+  fast = k > 0;
+  if (fast) document.body.classList.add("no-anim");
+  await load(i);
+  while (fast && pos < k && pos < SCENARIOS[i].steps.length) await step();
+  fast = false;
+})();
+</script>
+</body>
+</html>
