@@ -56,7 +56,7 @@ Osobno rozważyliśmy sytuację, w której klient wraca po zakupie i mówi, że 
 
 Najpierw sprawdzamy bramki natychmiastowego przekazania. To wyróżnione wiersze tabeli: prośba o człowieka, zwrot lub reklamacja, zagrożenie bezpieczeństwa, powtórna skarga albo silne emocje. O bramkach decyduje kod, nie model językowy. Gdy któraś zachodzi, Iskra nie przekonuje, tylko przekazuje sprawę konsultantowi razem z podsumowaniem, żeby klient nie musiał niczego powtarzać.
 
-Jeśli żadna bramka nie zachodzi, Iskra wczytuje poprzednią rekomendację i zadaje najwyżej trzy pytania. Reakcja zależy od przyczyny. Przy błędzie rekomendacji Iskra przyznaje się do niego i proponuje najtańszą poprawkę. Przy problemie z konfiguracją podaje instrukcję. Przy nowych wymaganiach przygotowuje nową rekomendację. Nową rekomendację proponujemy dopiero po ustaleniu przyczyny, a przycisk połączenia z konsultantem jest dostępny cały czas. Z tej sytuacji wynikły trzy nowe wymagania, F11–F13.
+Jeśli żadna bramka nie zachodzi, Iskra wczytuje poprzednią rekomendację i zadaje najwyżej trzy pytania. Reakcja zależy od przyczyny. Przy błędzie rekomendacji Iskra przyznaje się do niego i proponuje najtańszą poprawkę. Przy problemie z konfiguracją podaje instrukcję. Przy nowych wymaganiach przygotowuje nową rekomendację. Nową rekomendację proponujemy dopiero po ustaleniu przyczyny, a przycisk połączenia z konsultantem jest dostępny cały czas. Dlatego system zapamiętuje poprzednie rekomendacje, rejestruje skargi z ustaloną przyczyną i potrafi przekazać rozmowę konsultantowi.
 
 ## Slajd 9 – Błąd rozpoznawania mowy i korekta kwoty
 
@@ -74,10 +74,8 @@ Makieta nie ma prawdziwego rozpoznawania mowy. Dlatego obok mikrofonu pokazujemy
 
 [Jeśli jest czas: krótki pokaz scenariusza 1 w przeglądarce.]
 
-## Slajd 11 – Podsumowanie i etap III
+## Slajd 11 – Podsumowanie
 
-Podsumowując: mamy model ramkowy z sześcioma fazami i inicjatywą mieszaną, 21 intencji, dziesięć slotów i trzy poziomy potwierdzeń. Zaprojektowaliśmy obsługę błędów, niejednoznaczności i skarg. Przygotowaliśmy dziewięć scenariuszy, które posłużą też jako zbiór testowy, oraz makietę.
-
-W trzecim etapie zaimplementujemy menedżer dialogu i rozumienie wypowiedzi na modelu językowym, a scenariusze posłużą jako testy. Podłączymy faster-whisper i Pipera z normalizacją tekstu. Zbudujemy bazę wiedzy: ok. 50 produktów i dokumenty o standardach. Dodamy też zapis historii rekomendacji i symulowane przekazanie do konsultanta. Do decyzji zostaje wybór modelu językowego, w chmurze albo lokalnie, oraz kalibracja progów pewności.
+Podsumowując: mamy model ramkowy z sześcioma fazami i inicjatywą mieszaną, 21 intencji, dziesięć slotów i trzy poziomy potwierdzeń. Zaprojektowaliśmy obsługę błędów, niejednoznaczności i skarg. Przygotowaliśmy dziewięć scenariuszy rozmów z adnotacjami oraz klikalną makietę, która je odtwarza.
 
 Dziękujemy, chętnie odpowiemy na pytania.
