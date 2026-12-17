@@ -3,7 +3,7 @@
 **Projekt:** Głosowy doradca doboru sprzętu smart home (po polsku)
 **Autorzy:** Karol Zając, Kacper Tomczyk
 **Termin:** 17.12.2026
-**Status:** wersja robocza do prezentacji. Raport rozszerza `raport-etap1.md`; numery wymagań (F1–F10, N1–N5) i scenariuszy (S1–S8) pochodzą z Etapu 1.
+**Status:** wersja robocza do prezentacji. Raport rozszerza `raport-etap1.md`; numery wymagań (F1–F10, N1–N5) i scenariuszy (S1–S8) pochodzą z Etapu 1. Zmieniona treść F10 opisana jest w p. 1.1.
 
 Rezultaty etapu:
 | Rezultat | Gdzie |
@@ -20,7 +20,8 @@ Rezultaty etapu:
 ### 1.1 Charakter interakcji
 - **Dialog zadaniowy z inicjatywą mieszaną.** System prowadzi rozmowę, bo zbiera wymagania potrzebne do rekomendacji. Użytkownik może jednak w każdej chwili przejąć inicjatywę: zadać pytanie poboczne („a co to jest Thread?”), zmienić wymaganie albo poprosić o rekomendację od razu.
 - **Model ramkowy (frame-based / slot filling).** Stan rozmowy to *ramka wymagań*: zestaw slotów (budżet, metraż, ekosystem…). Rozmowa kończy się, gdy ramka jest wystarczająco wypełniona i użytkownik zaakceptował rekomendację. Kolejność pytań nie jest sztywna: jedna wypowiedź może wypełnić kilka slotów naraz.
-- **Multimodalność:** wejście głosowe (STT) lub tekstowe (F10), wyjście głosowe (TTS) i równolegle wizualne. Głosem podajemy to, co najważniejsze; listy, ceny, tabele zgodności i źródła trafiają na ekran.
+- **Multimodalność:** wejście głosowe (STT) uzupełnione przyciskami szybkich odpowiedzi na ekranie, wyjście głosowe (TTS) i równolegle wizualne. Głosem podajemy to, co najważniejsze; listy, ceny, tabele zgodności i źródła trafiają na ekran.
+- **Bez pola tekstowego.** Interfejs nie ma pola do wpisywania wiadomości: rozmowa ma się odbywać głosem. Gdy rozpoznawanie mowy zawodzi, użytkownik wybiera odpowiedź z przycisków pokazanych do bieżącego pytania (np. kwoty budżetu, ekosystemy, „Tak” / „Nie”). Dlatego wymaganie F10 z Etapu 1 zmieniamy na: *„Gdy STT zawiedzie, użytkownik może kontynuować rozmowę, wybierając odpowiedź z przycisków na ekranie.”*
 
 ### 1.2 Zarządzanie turami (turn-taking)
 | Decyzja | Wybór | Uzasadnienie |
@@ -194,7 +195,7 @@ stateDiagram-v2
 ### 5.1 Błędy rozpoznawania mowy i rozumienia
 | Sytuacja | Wykrywanie | Reakcja systemu |
 |---|---|---|
-| **Cisza / brak mowy** | VAD: brak mowy, `no_speech_prob` Whispera wysokie | 1. „Nic nie usłyszałam. Spróbuj jeszcze raz.” 2. kolejny raz: „Jeśli mikrofon nie działa, możesz pisać w polu poniżej.” (F10) |
+| **Cisza / brak mowy** | VAD: brak mowy, `no_speech_prob` Whispera wysokie | 1. „Nic nie usłyszałam. Spróbuj jeszcze raz.” 2. kolejny raz: „Jeśli mikrofon nie działa, wybierz odpowiedź z przycisków na ekranie.” + przyciski z odpowiedziami do bieżącego pytania (F10) |
 | **Niska pewność STT** | średni `avg_logprob` < próg, bardzo krótki tekst | prośba o powtórzenie z cytatem: „Usłyszałam «dwa tysiące pięćset», czy dobrze?”. Dla liczb zawsze potwierdzenie |
 | **Hałas / urwana wypowiedź** | nagranie przy limicie 30 s, wiele wtrąceń | „Chyba coś przerwało nagranie. Powiedz proszę jeszcze raz, krócej.” |
 | **Nierozpoznana intencja** | NLU `confidence` < próg lub `intent = brak` | eskalacja w 3 krokach: (1) ogólne dopytanie „Nie zrozumiałam, możesz powiedzieć inaczej?”, (2) dopytanie z przykładami „Możesz np. podać budżet albo zapytać o zgodność urządzeń”, (3) przyciski szybkich odpowiedzi na ekranie |
@@ -228,8 +229,8 @@ Zasada: **pytamy tylko wtedy, gdy odpowiedź zmienia wynik.** Jeśli niejednozna
 | Sytuacja | Reakcja |
 |---|---|
 | Przekroczony czas odpowiedzi LLM/RAG (> 10 s) | komunikat podtrzymujący po ~3 s („Sprawdzam zgodność…”); po timeout: „Coś poszło nie tak, spróbuję jeszcze raz” + ponowienie |
-| Błąd TTS | odpowiedź tylko tekstowa + ikona informująca o braku dźwięku |
-| Brak dostępu do mikrofonu | automatyczne przełączenie na tryb tekstowy z instrukcją nadania uprawnień |
+| Błąd TTS | odpowiedź tylko na ekranie + ikona informująca o braku dźwięku |
+| Brak dostępu do mikrofonu | instrukcja nadania uprawnień; do tego czasu każde pytanie ma na ekranie przyciski z odpowiedziami (F10) |
 | Utrata stanu (odświeżenie strony) | ramka zapisywana w sesji; po powrocie: „Wracamy do rozmowy? Mam zapisane Twoje wymagania.” |
 
 ### 5.5 Powrót klienta ze skargą po wcześniejszej rozmowie
@@ -361,7 +362,7 @@ Oznaczenia: **U** – użytkownik, **I** – Iskra, `[…]` – adnotacja (inten
 > `[zaprzecz + korekta; „dwa i pół” bez jednostki → kontekst slotu budżet → 2500 zł]`
 > **I:** Dwa tysiące pięćset złotych, zgadza się?
 > **U:** Tak.
-> *(gdyby kolejna próba też się nie udała: „Mam kłopot ze zrozumieniem kwoty. Możesz ją wpisać w polu poniżej.” + aktywne pole tekstowe)*
+> *(gdyby kolejna próba też się nie udała: „Mam kłopot ze zrozumieniem kwoty. Wybierz ją z przycisków na ekranie.” + przyciski z kwotami, np. 1 000 / 1 500 / 2 000 / 2 500 / 3 000 zł)*
 
 ### Scenariusz 6 – Pytanie poza wiedzą systemu i poza domeną (S7)
 > **U:** Czy Shelly Wave Pro 3 obsługuje Z-Wave Long Range?
@@ -410,12 +411,12 @@ Plik `makieta/index.html` to klikalny prototyp. Działa offline, w samej przegl�
 
 Układ ekranu:
 1. **Pasek górny** – nazwa, wskaźnik stanu (*gotowy / słucham / myślę / mówię*), przełącznik głosu (wł./wył.), przycisk „Zacznij od nowa”.
-2. **Kolumna rozmowy (lewa, główna)** – historia tur. Wypowiedzi użytkownika z ikoną źródła (🎤 głos / ⌨ tekst). Gdy STT ma niską pewność, wypowiedź jest podkreślona. Odpowiedzi Iskry mają odnośniki do źródeł. Pod spodem przyciski szybkich odpowiedzi (np. „Tak” / „Nie” / opcje do wyboru).
-3. **Pasek wejścia** – duży przycisk mikrofonu (push-to-talk, spacja), pole tekstowe, przycisk wyślij.
-4. **Panel „Twoje wymagania” (prawa kolumna)** – sloty ramki z oznaczeniem: wypełniony / domyślny / brakujący. Każdą wartość można kliknąć i poprawić ręcznie (F9).
+2. **Kolumna rozmowy (lewa, główna)** – historia tur. Wypowiedzi użytkownika z ikoną źródła (🎤 głos / 👆 przycisk). Gdy STT ma niską pewność, wypowiedź jest podkreślona. Odpowiedzi Iskry mają odnośniki do źródeł. Pod spodem przyciski szybkich odpowiedzi (np. „Tak” / „Nie” / opcje do wyboru).
+3. **Pasek wejścia** – duży przycisk mikrofonu (push-to-talk, spacja); pola tekstowego nie ma. Ponieważ makieta nie ma prawdziwego STT, obok mikrofonu widać kwestię użytkownika z bieżącego scenariusza. Kliknięcie jej, mikrofonu albo spacji odtwarza ją jak nagraną wypowiedź.
+4. **Panel „Twoje wymagania” (prawa kolumna)** – sloty ramki z oznaczeniem: wypełniony / domyślny / brakujący. Kliknięcie ✎ przy wartości rozpoczyna jej korektę: Iskra prosi o podanie nowej wartości głosem (F9).
 5. **Panel „Rekomendacja”** – lista urządzeń z ceną, standardem i znacznikiem zgodności z ekosystemem; suma vs budżet (pasek); źródła.
 
-Uzasadnienie układu: panel wymagań pokazuje stan dialogu i pozwala poprawić błąd STT bez mówienia, a rekomendacja na ekranie zwalnia TTS z czytania długich list (zasada 4.2).
+Uzasadnienie układu: panel wymagań pokazuje stan dialogu, więc błąd STT widać od razu i można go wskazać do poprawki, a rekomendacja na ekranie zwalnia TTS z czytania długich list (zasada 4.2).
 
 ---
 
@@ -431,7 +432,7 @@ Uzasadnienie układu: panel wymagań pokazuje stan dialogu i pozwala poprawić b
 | F7 | 1.3 (RAG), 4.2 p. 7, scen. 1 i 3 |
 | F8 | 4.2 p. 8, 5.3, scen. 6 |
 | F9 | 2 (`zmień_wymaganie`), 7 (edycja slotów), scen. 4 |
-| F10 | 5.1, 5.4, scen. 5 |
+| F10 (zmienione: przyciski zamiast tekstu) | 1.1, 5.1, 5.4, scen. 5 |
 | N3 | 3 (polityka potwierdzeń), 5.1, scen. 5 |
 | N5 | 1.4 (powitanie), 5.5 (zgoda na zapis historii) |
 | F11–F13 (nowe) | 5.5, scen. 8 i 9 |
