@@ -66,10 +66,10 @@
   .mic:active { transform: scale(.95); }
   .mic.rec { animation: ring 1s infinite; }
   @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(192,22,28,.5); } 100% { box-shadow: 0 0 0 16px rgba(192,22,28,0); } }
-  .input input { flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 15px; }
-  .input input:focus { outline: 2px solid #f2b8ba; border-color: var(--red); }
-  .send { padding: 11px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
-  .hint { font-size: 12px; color: var(--muted); padding: 0 16px 10px; }
+  .say { flex: 1; text-align: left; padding: 12px 14px; border: 1px dashed #f2b8ba; border-radius: 12px; font-size: 15px; background: var(--card); color: var(--muted); }
+  .say.ready { color: inherit; border-style: solid; cursor: pointer; }
+  .say.ready:hover { background: var(--red-soft); }
+  .say small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
 
   /* ---------- prawa kolumna ---------- */
   aside .panel { flex: none; }
@@ -153,10 +153,8 @@
     <div class="chips" id="chips"></div>
     <div class="input">
       <button class="mic" id="mic" aria-label="Mów (przytrzymaj spację)" title="Mów – kliknij lub naciśnij spację">🎤</button>
-      <input id="text" placeholder="…albo napisz wiadomość" autocomplete="off">
-      <button class="send" id="send">Wyślij</button>
+      <button class="say" id="say" title="Makieta: kliknij, aby „powiedzieć” tę kwestię"></button>
     </div>
-    <div class="hint" id="hint">Kliknij mikrofon lub naciśnij spację, aby powiedzieć kolejną kwestię scenariusza.</div>
   </section>
 
   <aside>
@@ -298,7 +296,7 @@ const SCENARIOS = [
     { who: "i", text: "Dwa tysiące pięćset złotych, zgadza się?", chips: ["Tak", "Nie"] },
     { who: "u", text: "Tak." },
     { who: "nlu", text: "slot potwierdzony", slots: { budzet: "2 500 zł" } },
-    { who: "note", text: "Gdyby druga próba też się nie udała: „Mam kłopot ze zrozumieniem kwoty. Możesz ją wpisać w polu poniżej.” – pole tekstowe zostaje podświetlone." },
+    { who: "note", text: "Gdyby druga próba też się nie udała: „Mam kłopot ze zrozumieniem kwoty. Wybierz ją z przycisków na ekranie.” – pojawiają się przyciski z kwotami (np. 1 000 / 1 500 / 2 000 / 2 500 / 3 000 zł)." },
   ]},
   { title: "6. Poza wiedzą i poza domeną", steps: [
     { who: "i", phase: 4, text: "W czym jeszcze mogę pomóc?" },
@@ -380,7 +378,7 @@ function renderSlots(changed = []) {
       `<span class="v empty">${d.req ? "brak – zapytam" : "opcjonalne"}</span>`;
     const badge = v ? (pending ? `<span class="badge b-req">do potwierdzenia</span>` : `<span class="badge b-ok">✓</span>`)
                     : (d.req ? `<span class="badge b-req">wymagane</span>` : `<span class="badge b-def">–</span>`);
-    return `<li class="slot ${changed.includes(d.k) ? "flash" : ""}"><span class="k">${d.label}</span>${val}${badge}<button class="edit" title="Popraw ręcznie" data-k="${d.k}">✎</button></li>`;
+    return `<li class="slot ${changed.includes(d.k) ? "flash" : ""}"><span class="k">${d.label}</span>${val}${badge}<button class="edit" title="Popraw (powiesz nową wartość)" data-k="${d.k}">✎</button></li>`;
   }).join("");
 }
 
@@ -421,7 +419,7 @@ function addMsg(step) {
   else {
     el.className = "msg " + step.who + (step.lowconf ? " lowconf" : "");
     const meta = step.who === "u"
-      ? (step.typed ? "⌨ tekst" : step.lowconf ? "🎤 głos · niska pewność rozpoznania" : "🎤 głos · transkrypcja")
+      ? (step.tapped ? "👆 przycisk" : step.lowconf ? "🎤 głos · niska pewność rozpoznania" : "🎤 głos · transkrypcja")
       : "Iskra";
     el.innerHTML = `<div class="meta">${meta}</div>${step.text}${step.src ? `<br><span class="src">📄 źródło: ${step.src}</span>` : ""}`;
   }
@@ -451,15 +449,17 @@ function updateHint() {
   const steps = SCENARIOS[sc].steps;
   $("progress").textContent = `krok ${Math.min(pos, steps.length)} / ${steps.length}`;
   const nxt = steps[pos];
-  $("hint").textContent = !nxt ? "Koniec scenariusza – wybierz inny u góry lub „Zacznij od nowa”."
-    : nxt.who === "u" ? `Kliknij mikrofon (lub spację), aby powiedzieć: „${nxt.text}”`
+  const say = $("say");
+  say.classList.toggle("ready", !!nxt && nxt.who === "u");
+  say.innerHTML = !nxt ? "Koniec scenariusza – wybierz inny u góry lub „Zacznij od nowa”."
+    : nxt.who === "u" ? `<small>kliknij tu, mikrofon lub spację, aby powiedzieć:</small>„${nxt.text}”`
     : "Naciśnij „Następny krok ▶”, aby kontynuować.";
 }
 
 let fast = false; // przewijanie (parametry URL) – bez opóźnień i bez głosu
 const wait = ms => fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
 
-async function step(typed) {
+async function step(tapped) {
   if (busy) return;
   const steps = SCENARIOS[sc].steps;
   if (pos >= steps.length) return;
@@ -468,7 +468,7 @@ async function step(typed) {
   if (s.who === "u") {
     if (window.speechSynthesis) speechSynthesis.cancel(); // barge-in
     setChips([]);
-    if (typed) s.typed = true;
+    if (tapped) s.tapped = true;
     else { setStatus("listening"); $("mic").classList.add("rec"); await wait(1100); $("mic").classList.remove("rec"); }
     setStatus("thinking");
     addMsg(s);
@@ -528,21 +528,16 @@ $("chips").onclick = e => {
   const n = SCENARIOS[sc].steps[pos];
   if (n && n.who === "u") step(true);
 };
-function sendText() {
-  const v = $("text").value.trim(); $("text").value = "";
-  const n = SCENARIOS[sc].steps[pos];
-  if (!v) { if (n && n.who === "u") step(true); return; }
-  addMsg({ who: "u", text: v, typed: true });
-  addMsg({ who: "note", text: "(makieta: dowolny tekst nie jest jeszcze rozumiany – kontynuuj scenariusz mikrofonem lub przyciskiem „Następny krok”)" });
-}
-$("send").onclick = sendText;
-$("text").addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
-$("slots").onclick = e => {
-  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+$("say").onclick = () => $("mic").click();
+$("slots").onclick = async e => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k || busy) return;
   const def = slotDefs().find(d => d.k === k);
-  const v = prompt(`Popraw: ${def.label}`, (slots[k] || "").replace(/\s*\?$/, ""));
-  if (v !== null) { slots[k] = v; renderSlots([k]);
-    addMsg({ who: "nlu", text: `ręczna korekta slotu ${k}=${v} → przeliczenie rekomendacji (F9)` }); }
+  busy = true;
+  const text = `Jasne, powiedz, na co zmienić: ${def.label.toLowerCase()}.`;
+  addMsg({ who: "i", text });
+  addMsg({ who: "nlu", text: `korekta slotu ${k} wybrana na ekranie → nowa wartość głosem → przeliczenie rekomendacji (F9); w makiecie bez dalszego ciągu – przykład w scenariuszu 4` });
+  setStatus("speaking"); await speak(text); setStatus("idle");
+  busy = false;
 };
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
